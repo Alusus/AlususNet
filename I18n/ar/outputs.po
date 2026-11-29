@@ -212,6 +212,12 @@ msgstr "لدى المؤسسة مشروع بهذا الاسم مسبقًا. اخ�
 msgid "The organization already has a project with this name, and you are not authorized to overwrite it. Choose another name.\n"
 msgstr "لدى المؤسسة مشروع بهذا الاسم مسبقًا، وليست لديك صلاحية استبداله. اختر اسمًا آخر.\n"
 
+msgid "The organization is currently inactive, so you can't do this right now. Contact the organization's admins for more information.\n"
+msgstr "المؤسسة غير مفعّلة حاليًا، لذا لا يمكنك القيام بهذا الآن. تواصل مع مشرفي المؤسسة لمزيد من المعلومات.\n"
+
+msgid "The organization is inactive because it has an overdue invoice. Nothing can be done on its projects until the invoice is paid.\n"
+msgstr "المؤسسة غير مفعّلة لأن لديها فاتورة متأخرة السداد. لا يمكن القيام بأي شيء على مشاريعها حتى تُدفع الفاتورة.\n"
+
 msgid "Current hosting plan:\n"
 msgstr "باقة الاستضافة الحالية:\n"
 

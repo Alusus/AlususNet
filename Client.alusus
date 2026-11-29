@@ -59,6 +59,8 @@
         // The organization a new project is created under. Empty means a personal project.
         def organizationId: String;
         def organizationName: String;
+        // The user's role in the selected organization: owner, admin or member.
+        def organizationRole: String;
 
         handler this~init(projName: String, apiKey: String, verbose: bool) {
             this.projectName = projName;
@@ -210,6 +212,8 @@
                     }
                 } else if request.responseHttpStatus == 404 {
                     System.fail(1, i18nOut("Project not found\n"));
+                } else if request.responseHttpStatus == 403 and request.responseBody == "organization_overdue" {
+                    this.failOrganizationInactive();
                 } else if request.responseHttpStatus == 401 {
                     handle401Error[];
                 } else if request.responseHttpStatus == 423 {
@@ -462,6 +466,8 @@
                         "The organization already has a project with this name, and you are not authorized "
                         "to overwrite it. Choose another name.\n"
                     ));
+                } else if request.responseHttpStatus == 403 and request.responseBody == "organization_overdue" {
+                    this.failOrganizationInactive();
                 } else {
                     handleUnexpectedCommunicationError[];
                 }
@@ -716,6 +722,8 @@
                     System.fail(1, i18nOut(
                         "The organization already has a project with this name. Choose another name.\n"
                     ));
+                } else if request.responseHttpStatus == 403 and request.responseBody == "organization_overdue" {
+                    this.failOrganizationInactive();
                 } else if request.responseHttpStatus == 401 {
                     handle401Error[];
                 } else {
@@ -778,6 +786,19 @@
                     } else if request.responseHttpStatus == 404 {
                         Console.print(i18nOut("Unexpected error. Try re-starting the deployment.\n"));
                         System.exit(1);
+                    } else if request.responseHttpStatus == 402 {
+                        // No active subscription and no card: add one, then upload again from the start.
+                        Console.print(
+                            i18nOut(
+                                "Please setup your payment profile by visiting this URL:\n"
+                                "%s\nPress enter when you're done.\n"
+                            ),
+                            request.responseBody.buf
+                        );
+                        Console.getChar();
+                        continue 2;
+                    } else if request.responseHttpStatus == 403 and request.responseBody == "organization_overdue" {
+                        this.failOrganizationInactive();
                     } else if request.responseHttpStatus == 423 {
                         Console.print(i18nOut(
                             "Some operation is currently in progress on this project's container. Retry (yes/no)? "
@@ -840,6 +861,19 @@
                     } else if request.responseHttpStatus == 404 {
                         Console.print(i18nOut("Unexpected error. Try re-uploading the database.\n"));
                         System.exit(1);
+                    } else if request.responseHttpStatus == 402 {
+                        // No active subscription and no card: add one, then upload again from the start.
+                        Console.print(
+                            i18nOut(
+                                "Please setup your payment profile by visiting this URL:\n"
+                                "%s\nPress enter when you're done.\n"
+                            ),
+                            request.responseBody.buf
+                        );
+                        Console.getChar();
+                        continue 2;
+                    } else if request.responseHttpStatus == 403 and request.responseBody == "organization_overdue" {
+                        this.failOrganizationInactive();
                     } else if request.responseHttpStatus == 401 {
                         handle401Error[];
                         continue 2;
@@ -985,6 +1019,7 @@
         handler this.selectOrganization() {
             this.organizationId.clear();
             this.organizationName.clear();
+            this.organizationRole.clear();
             def organizations: Json = this.fetchOrganizations();
             if organizations.getLength() == 0 return;
             Console.print(i18nOut("Select who the project belongs to:\n"));
@@ -1007,7 +1042,23 @@
             def selected: Json = organizations(answer - 2);
             this.organizationId = selected("id")~cast[String];
             this.organizationName = selected("name")~cast[String];
+            this.organizationRole = selected("role")~cast[String];
             Console.print("\n");
+        }
+
+        // The server answered 403 `organization_overdue`. Owners and admins are told why, members are told to
+        // ask them.
+        handler this.failOrganizationInactive() {
+            if this.organizationRole == "owner" or this.organizationRole == "admin" {
+                System.fail(1, i18nOut(
+                    "The organization is inactive because it has an overdue invoice. Nothing can be done on its "
+                    "projects until the invoice is paid.\n"
+                ));
+            }
+            System.fail(1, i18nOut(
+                "The organization is currently inactive, so you can't do this right now. "
+                "Contact the organization's admins for more information.\n"
+            ));
         }
 
         func getPlanInfoString(plan: Json): String {
